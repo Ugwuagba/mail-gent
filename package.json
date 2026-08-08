@@ -1,0 +1,31 @@
+{
+  "name": "mail-gent-ieee-agent",
+  "version": "1.0.0",
+  "description": "Autonomous Daily Email Processing & Summarization Agent with IEEE Prioritization and WhatsApp Alerts using Gemini AI",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "run-once": "node index.js --now",
+    "dev": "node index.js --now"
+  },
+  "keywords": [
+    "email-agent",
+    "gemini-ai",
+    "ieee",
+    "imap",
+    "whatsapp",
+    "twilio",
+    "node-cron",
+    "automation"
+  ],
+  "author": "Emmanuel Ugwuagba",
+  "license": "MIT",
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "dotenv": "^16.4.5",
+    "imap-simple": "^5.1.0",
+    "mailparser": "^3.7.1",
+    "node-cron": "^3.0.3",
+    "twilio": "^5.0.0"
+  }
+}

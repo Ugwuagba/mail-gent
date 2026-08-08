@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: mail-gent-agent
+    env: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: IMAP_HOST
+        value: imap.gmail.com
+      - key: IMAP_PORT
+        value: "993"
+      - key: IMAP_TLS
+        value: "true"
+      - key: IMAP_USER
+        value: emmanuelugwuagba@gmail.com
+      - key: IMAP_PASSWORD
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_NUMBER
+        value: whatsapp:+14155238886
+      - key: RECIPIENT_WHATSAPP_NUMBER
+        value: whatsapp:+2348022530136
+      - key: USER_FULL_NAME
+        value: Emmanuel Ugwuagba
+      - key: USER_UNIVERSITY
+        value: ESUT
+      - key: USER_ROLE
+        value: IEEE Student Branch Media Lead
+      - key: CRON_SCHEDULE
+        value: "0 8 * * *"
+      - key: TIMEZONE
+        value: Africa/Lagos
