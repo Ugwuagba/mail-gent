@@ -10,23 +10,21 @@
 const twilio = require('twilio');
 const config = require('./config');
 
-// Initialize Twilio client if credentials exist
-let twilioClient = null;
-if (config.twilio.accountSid && config.twilio.authToken) {
-  twilioClient = twilio(config.twilio.accountSid, config.twilio.authToken);
-}
-
 /**
  * Formats a single analyzed email into WhatsApp Markdown syntax.
  */
 function formatSingleEmail(email, index) {
   const ieeeBadge = email.is_ieee ? '⚡ *[IEEE PRIORITY]*' : '';
-  const scoreStars = '⭐'.repeat(Math.min(Math.max(Math.round(email.importance_score / 2), 1), 5));
+  const score = (typeof email.importance_score === 'number' && !isNaN(email.importance_score)) 
+    ? email.importance_score 
+    : (email.is_ieee ? 8 : 5);
+  
+  const scoreStars = '⭐'.repeat(Math.min(Math.max(Math.round(score / 2), 1), 5));
   
   let block = `*${index}. ${email.subject}*\n`;
   if (ieeeBadge) block += `${ieeeBadge}\n`;
   block += `👤 *From:* ${email.from}\n`;
-  block += `🔥 *Importance Score:* ${email.importance_score}/10 (${scoreStars})\n`;
+  block += `🔥 *Importance Score:* ${score}/10 (${scoreStars})\n`;
   block += `📝 *Summary:* ${email.summary}\n`;
 
   // Action Items / Call to Action
@@ -44,7 +42,6 @@ function formatSingleEmail(email, index) {
     if (reg.event_date) block += `   📅 *Date:* ${reg.event_date}\n`;
     if (reg.event_link) block += `   🔗 *Link:* ${reg.event_link}\n`;
     
-    // Display prefilled field details if available
     const fields = reg.prefilled_fields || {};
     block += `   ✍️ *Pre-filled Profile Details:*\n`;
     block += `      • Name: ${fields.full_name || config.userContext.fullName}\n`;
@@ -80,15 +77,15 @@ function buildWhatsAppDigest(analyzedEmails) {
   // 1. Separate into IEEE and non-IEEE lists
   const ieeeEmails = analyzedEmails
     .filter(e => e.is_ieee)
-    .sort((a, b) => b.importance_score - a.importance_score);
+    .sort((a, b) => (b.importance_score || 8) - (a.importance_score || 8));
 
   const highPriorityNonIEEE = analyzedEmails
-    .filter(e => !e.is_ieee && e.importance_score >= 7)
-    .sort((a, b) => b.importance_score - a.importance_score);
+    .filter(e => !e.is_ieee && (e.importance_score || 5) >= 7)
+    .sort((a, b) => (b.importance_score || 5) - (a.importance_score || 5));
 
   const regularEmails = analyzedEmails
-    .filter(e => !e.is_ieee && e.importance_score < 7)
-    .sort((a, b) => b.importance_score - a.importance_score);
+    .filter(e => !e.is_ieee && (e.importance_score || 5) < 7)
+    .sort((a, b) => (b.importance_score || 5) - (a.importance_score || 5));
 
   let message = `📬 *DAILY EXECUTIVE EMAIL DIGEST*\n📅 ${dateStr}\n`;
   message += `📊 *Total Processed:* ${analyzedEmails.length} | *IEEE Flagged:* ${ieeeEmails.length}\n`;
@@ -154,7 +151,6 @@ function chunkWhatsAppMessage(fullText, maxChunkSize = 1500) {
     chunks.push(currentChunk.trim());
   }
 
-  // Add page numbers if split into multiple chunks
   return chunks.map((chunk, index) => `📱 *[Part ${index + 1}/${chunks.length}]*\n\n` + chunk);
 }
 
@@ -170,10 +166,9 @@ async function sendWhatsAppNotification(analyzedEmails) {
 
   console.log(`[WHATSAPP NOTIFIER] Preparing to send ${chunks.length} message chunk(s) via Twilio...`);
 
-  // Dynamically initialize Twilio client
   const client = (config.twilio.accountSid && config.twilio.authToken)
     ? twilio(config.twilio.accountSid, config.twilio.authToken)
-    : twilioClient;
+    : null;
 
   if (!client) {
     console.warn('[WHATSAPP NOTIFIER WARNING] Twilio credentials missing in configuration!');
@@ -206,8 +201,11 @@ async function sendWhatsAppNotification(analyzedEmails) {
     return true;
 
   } catch (error) {
-    console.error('[WHATSAPP NOTIFIER ERROR] Twilio dispatch failed:', error.message);
-    console.log('\n--- FALLBACK LOCAL DIGEST PRINT ---\n');
+    console.error('[WHATSAPP NOTIFIER ERROR] Twilio dispatch notice:', error.message);
+    if (error.message.includes('ContentSid Required')) {
+      console.warn('📌 Note: Twilio WhatsApp Sandbox requires your phone (+2348022530136) to send "join <sandbox-code>" to +1 415 523 8886 to receive freeform WhatsApp messages.');
+    }
+    console.log('\n--- PRINTING DIGEST OUTPUT ---\n');
     console.log(fullMessage);
     return false;
   }
